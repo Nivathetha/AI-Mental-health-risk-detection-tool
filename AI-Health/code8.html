@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Mental Health Risk Detection</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+    font-family: Arial;
+    background:#eef2f5;
+    margin:0;
+    transition:0.4s;
+}
+body.dark{ background:#121212; color:#e0e0e0; }
+
+/* LOGIN */
+#loginPage{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.login-box{
+    background:hsl(197, 94%, 46%);
+    padding:30px;
+    width:380px;
+    border-radius:10px;
+    text-align:center;
+}
+.login-box input{
+    width:100%;
+    padding:8px;
+    margin-top:10px;
+}
+.login-box button{
+    width:100%;
+    margin-top:20px;
+    padding:10px;
+    background:#db34d0;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+
+/* MAIN */
+#mainPage{ display:none; }
+header{
+    background:#4e2c50;
+    color:#46dbf2;
+    padding:15px;
+    text-align:center;
+}
+body.dark header{ background:#1f1f1f; }
+
+.container{
+    display:flex;
+    justify-content:center;
+    gap:30px;
+    margin:25px;
+    flex-wrap:wrap;
+}
+.box{
+    background:white;
+    padding:20px;
+    width:380px;
+    border-radius:10px;
+    box-shadow:0 0 10px #bbb;
+}
+body.dark .box{ background:#1e1e1e; }
+
+select, textarea, input{
+    width:100%;
+    margin-top:5px;
+    padding:6px;
+}
+body.dark select,
+body.dark textarea,
+body.dark input{
+    background:#2c2c2c;
+    color:white;
+    border:1px solid #555;
+}
+
+button{
+    margin-top:15px;
+    padding:10px;
+    width:100%;
+    background:#db34d3;
+    border:none;
+    cursor:pointer;
+    border-radius:5px;
+}
+
+#risk,#advice{
+    margin-top:15px;
+    font-weight:bold;
+    white-space:pre-line;
+}
+
+footer{
+    padding:10px;
+    background:#ecf0f1;
+    text-align:center;
+}
+body.dark footer{ background:#1f1f1f; }
+
+/* DARK MODE TOGGLE */
+.toggle{
+    width:50px;height:24px;background:#ccc;
+    border-radius:20px;position:relative;cursor:pointer;
+    margin:auto;
+}
+.toggle span{
+    width:20px;height:20px;background:white;
+    position:absolute;top:2px;left:2px;border-radius:50%;
+    transition:0.3s;
+}
+body.dark .toggle{ background:#4caf50; }
+body.dark .toggle span{ transform:translateX(26px); }
+
+/* CHATBOT */
+#chatToggle{
+    position:fixed;
+    bottom:25px;
+    right:25px; 
+    width:70px;
+    height:70px;
+    border-radius:50%;
+    background:#6c5ce7;
+    color:white;
+    font-size:26px;
+    border:none;
+    cursor:pointer;
+}
+#chatbot{
+    position:fixed;
+    bottom:110px;
+    right:20px;
+    width:320px;
+    background:white;
+    display:none;
+    flex-direction:column;
+    border-radius:12px;
+    border:3px solid #6c5ce7;
+}
+body.dark #chatbot{ background:#1e1e1e; }
+
+#chatHeader{
+    background:#6c5ce7;
+    color:white;
+    padding:12px;
+    text-align:center;
+    font-weight:bold;
+}
+#chatMessages{
+    height:220px;
+    overflow-y:auto;
+    padding:10px;
+}
+#chatInput{
+    border:none;
+    padding:10px;
+}
+
+/* HIDE CHATBOT ON LOGIN PAGE */
+body:has(#loginPage:not([style*="display: none"])) #chatbot,
+body:has(#loginPage:not([style*="display: none"])) #chatToggle {
+    display:none !important;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage">
+<div class="login-box">
+<h2>🔐 User Login</h2>
+<input id="username" placeholder="Name">
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+<!-- MAIN PAGE -->
+<div id="mainPage">
+<header>
+<h1>🧠 AI Mental Health Awareness Tool</h1>
+<p id="welcomeText"></p>
+<div class="toggle" onclick="toggleDark()"><span></span></div>
+</header>
+
+<div class="container">
+<div class="box">
+<h3>🤖 Emotional Self-Check</h3>
+
+<select id="q1"><option value="0">Happy</option><option value="10">Neutral</option><option value="20">Stressed</option><option value="30">Sad</option></select>
+<select id="q2"><option value="0">Good</option><option value="10">Okay</option><option value="20">Bad</option></select>
+<select id="q3"><option value="0">No Stress</option><option value="15">Sometimes</option><option value="30">Often</option></select>
+<select id="q4"><option value="0">Calm</option><option value="10">Sometimes</option><option value="20">Not calm</option></select>
+<select id="q5"><option value="0">Not low</option><option value="15">A little</option><option value="30">Very low</option></select>
+<select id="q6"><option value="0">Talk to others</option><option value="10">Sometimes</option><option value="20">Never</option></select>
+
+<textarea id="textInput" placeholder="Share your feelings..."></textarea>
+<button onclick="analyze()">Analyze</button>
+</div>
+
+<div class="box">
+<h3>📊 Result</h3>
+<canvas id="chart"></canvas>
+<div id="risk"></div>
+<div id="advice"></div>
+</div>
+</div>
+
+<footer>🔒 Data not stored | ⚠️ Awareness tool only</footer>
+</div>
+
+<!-- CHATBOT -->
+<div id="chatbot">
+<div id="chatHeader">AI Support Bot 🤖</div>
+<div id="chatMessages"></div>
+<input id="chatInput" placeholder="Talk to me..." />
+</div>
+<button id="chatToggle" onclick="toggleChat()">💬</button>
+
+<script>
+let chartObj;
+
+/* DARK MODE */
+function toggleDark(){
+    document.body.classList.toggle("dark");
+}
+
+/* LOGIN */
+function login(){
+    if(!username.value || !email.value || password.value.length < 4){
+        alert("Invalid login");
+        return;
+    }
+    loginPage.style.display="none";
+    mainPage.style.display="block";
+    welcomeText.innerText="Welcome, "+username.value+" 👋";
+    chatbot.style.display="flex";
+}
+
+/* EMOJI */
+function emoji(e){
+    return {
+        Happy:"😊", Calm:"😌", Stressed:"😟",
+        Sad:"😢", Anxious:"😰", Angry:"😠", Lonely:"🫂"
+    }[e] || "🙂";
+}
+
+/* ANALYSIS */
+function analyze(){
+    let score =
+        +q1.value + +q2.value + +q3.value +
+        +q4.value + +q5.value + +q6.value;
+
+    let emotions = {
+        Happy:20, Calm:20, Stressed:20,
+        Sad:15, Anxious:15, Angry:10, Lonely:10
+    };
+
+    let t = textInput.value.toLowerCase();
+    if(t.includes("sad")) emotions.Sad += 20;
+    if(t.includes("stress")) emotions.Stressed += 20;
+    if(t.includes("happy")) emotions.Happy += 20;
+
+    let dom = Object.keys(emotions)
+        .reduce((a,b)=>emotions[a]>emotions[b]?a:b);
+
+    let riskLvl =
+        score > 90 ? "High 🔴" :
+        score > 50 ? "Medium 🟠" :
+        "Low 🟢";
+
+    risk.innerText="Risk Level: "+riskLvl;
+    advice.innerText=
+        "Dominant Emotion: "+dom+" "+emoji(dom)+
+        "\n\nAdvice: Take care of yourself and reach out to someone you trust.";
+
+    if(chartObj) chartObj.destroy();
+    chartObj = new Chart(chart,{
+        type:"pie",
+        data:{
+            labels:Object.keys(emotions),
+            datasets:[{
+                data:Object.values(emotions),
+                backgroundColor:[
+                    "#2ecc71","#1abc9c","#f1c40f",
+                    "#e74c3c","#9b59b6","#e67e22","#3498db"
+                ]
+            }]
+        }
+    });
+}
+
+/* CHATBOT */
+function toggleChat(){
+    chatbot.style.display =
+        chatbot.style.display==="flex" ? "none" : "flex";
+}
+
+chatInput.addEventListener("keydown",e=>{
+    if(e.key==="Enter" && chatInput.value.trim()){
+        let msg = chatInput.value.toLowerCase();
+        chatMessages.innerHTML += `<p><b>You:</b> ${msg}</p>`;
+        chatMessages.innerHTML += `<p><b>AI:</b> ${chatReply(msg)}</p>`;
+        chatInput.value="";
+        chatMessages.scrollTop=chatMessages.scrollHeight;
+    }
+});
+
+function chatReply(msg){
+    if(msg.includes("sad"))
+        return "I’m sorry you’re feeling sad 😢. Try talking to someone you trust.";
+    if(msg.includes("stress")||msg.includes("anxious"))
+        return "Stress can be overwhelming 😟. Try breathing slowly.";
+    if(msg.includes("lonely"))
+        return "You’re not alone 🫂. Reaching out may help.";
+    if(msg.includes("angry"))
+        return "Anger is valid 😠. Pause and breathe.";
+    if(msg.includes("happy"))
+        return "That’s great 😊. Keep it up!";
+    return "I’m here to listen 💙.";
+}
+</script>
+
+</body>
+</html>
